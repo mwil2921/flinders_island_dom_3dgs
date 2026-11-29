@@ -226,4 +226,4 @@ python3 diagnostics/castle_shift_check.py
 
 ## Licence
 
-Code: see `LICENSE` in this repository (to be added).
+Code: MIT License, see `LICENSE`. The patches in `patches/` modify gsplat, which is Apache 2.0 and is not included in this repository.
