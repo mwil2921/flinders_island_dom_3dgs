@@ -35,7 +35,7 @@ import Metashape
 __author__ = "Mark Williams"
 
 SITE = "CastleRock"  # "CastleRock" or "StackysBight"
-TEST_ONE_ONLY = False  # render only the first withheld photo while checking
+TEST_ONE_ONLY = True  # render only the first withheld photo while checking
 TRAIN_CHECK = False  # also render one training photo at its own pose
 
 BASE = os.environ["FLINDERS_WIN_DATA"]

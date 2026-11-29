@@ -11,9 +11,9 @@ This repository does not include any drone images or large model files. To rerun
 
 ## 1. Requirements
 
-| Item | Version used |
+| Item | Requirement |
 |---|---|
-| Hardware | NVIDIA RTX A2000 8 GB Laptop GPU. All training, rendering and scoring ran on this laptop. |
+| Hardware (minimum) | Windows PC with an NVIDIA GPU that supports CUDA, with at least 8 GB of video memory, and at least 16 GB of system RAM. Training peaked well below 8 GB in this study (1.3 to 1.7 GB at 30,000 steps). |
 | Windows | 11 |
 | Agisoft Metashape | Professional 2.2.0 (Windows) |
 | WSL2 | Ubuntu, with Python 3.10 |
