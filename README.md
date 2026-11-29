@@ -151,7 +151,7 @@ The mesh renders are made in Metashape, from the held-out project and the subset
 - `FLINDERS_WIN_DATA`: the Windows folder that holds the site folders "Castle Rock" and "StackysBight".
 - `FLINDERS_MS_PROJECTS`: the local folder that holds the held-out and subset Metashape projects.
 
-Each site folder needs `heldout/native_transforms.csv`, which lists Metashape's camera transforms from the original project. Make it with `dump_native_transforms.py`, which is not yet in the repository (see *Known gaps*).
+Each site folder needs `heldout/native_transforms.csv`, which lists Metashape's camera transforms from the original project. Make it by running `pipeline/dump_native_transforms.py` in Metashape on the original (not held-out) project for each site. Set `SITE` in the script to match the open project. The script stops if they don't match.
 
 **F1. 100% mesh renders.** Open the held-out project for one site in Metashape, then Tools > Run Script and choose `pipeline/render_withheld.py`. Set `SITE` at the top of the script ("CastleRock" or "StackysBight") and run it once for each site. The renders and masks go to `heldout/renders/`.
 
@@ -219,7 +219,6 @@ python3 diagnostics/castle_shift_check.py
 
 ## Known gaps
 
-- \dump_native_transforms.py\ (writes \heldout/native_transforms.csv\) is not yet in the repository. It is needed before Stage F.
 - The Metashape alignment, depth map and model steps in Stage A are recorded here, but the Metashape project files are not included.
 - \pipeline/fit_frame.py\ and \pipeline/write_positions.py\ use the Stacky's Bight arch poses, which were not used in the final results.
 - The scoring step's downscaling of the full-resolution renders needs to be confirmed in the scoring script (Stage F).
