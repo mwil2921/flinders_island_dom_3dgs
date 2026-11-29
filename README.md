@@ -15,7 +15,7 @@ This repository does not include any drone images or large model files. To rerun
 |---|---|
 | Hardware (minimum) | Windows PC with an NVIDIA GPU that supports CUDA, with at least 8 GB of video memory, and at least 16 GB of system RAM. Training peaked well below 8 GB in this study (1.3 to 1.7 GB at 30,000 steps). |
 | Windows | 11 |
-| Agisoft Metashape | Professional 2.2.0 (Windows) |
+| Agisoft Metashape | Professional 2.2.0 (Windows), the version used to process the data |
 | WSL2 | Ubuntu, with Python 3.10 |
 | PyTorch | 2.4.1, CUDA 12.4 |
 | gsplat | v1.5.3, with the patches in `patches/` |
@@ -86,17 +86,46 @@ Afterwards, render the mesh at each withheld view and write the renders and cove
 
 ## 4. Stage B: gsplat environment (WSL)
 
-1. Create a Python 3.10 virtual environment at `$GSPLAT_ROOT/.venv`. Install PyTorch 2.4.1 with CUDA 12.4, then gsplat v1.5.3 and its dependencies.
-2. Install the pinned pycolmap fork, and the fused-ssim, fused-bilagrid and nerfview packages at the commits recorded in `requirements.txt`.
-3. Apply the two gsplat patches, from the repository root:
+The versions below are the ones the results were produced with. Other versions may give slightly different numbers, so keep these unless you have a reason to change them.
+
+1. **Create the environment.** In WSL, from the gsplat source folder:
 
 ```bash
-export GSPLAT_ROOT=/path/to/gsplat
+cd "$GSPLAT_ROOT"
+python3.10 -m venv .venv
+. .venv/bin/activate
+pip install --upgrade pip
+pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cu124
+```
+
+2. **Install gsplat and the analysis packages.** Check out gsplat v1.5.3, then install the rest:
+
+```bash
+git clone https://github.com/nerfstudio-project/gsplat.git "$GSPLAT_ROOT"   # if not already present
+git -C "$GSPLAT_ROOT" checkout v1.5.3
+pip install -e "$GSPLAT_ROOT"
+pip install -r requirements.txt   # from this repository
+```
+
+3. **Install the pinned pycolmap fork and the three CUDA extensions.** These are not on PyPI. Install each from the exact commit used for the results:
+
+```bash
+pip install git+https://github.com/rmbrualla/pycolmap.git@cc7ea4b7301720ac29287dbe450952511b32125e
+pip install git+https://github.com/rahul-goel/fused-ssim.git@328dc9836f513d00c4b5bc38fe30478b4435cbb5
+pip install git+https://github.com/harry7557558/fused-bilagrid.git@90f9788e57d3545e3a033c1038bb9986549632fe
+pip install git+https://github.com/nerfstudio-project/nerfview.git@4538024fe0d15fd1a0e4d760f3695fc44ca72787
+```
+
+4. **Apply the gsplat patches** (run once each, from the repository root):
+
+```bash
 python3 patches/patch_gsplat_parser.py   # trains on all images (test_every = 0)
 python3 patches/patch_seed.py            # reads the training seed from GSPLAT_SEED
 ```
 
-Each patch keeps a `.orig` copy of the file it changes. Run each one once.
+Each patch keeps a `.orig` copy of the file it changes.
+
+**Metashape version.** The data were processed with Metashape Professional 2.2.0. Later versions may differ in menu layout and renderer output, so record the version you use.
 
 ## 5. Stage C: subsets and image folders
 
@@ -130,7 +159,7 @@ bash pipeline/run_subsets.sh           # 50% and 25% at both sites
 bash pipeline/run_seed2.sh             # second seed (GSPLAT_SEED=2), 100% sets only
 ```
 
-The results go to `$FLINDERS_ROOT/results/`: `castle_mcmc_s1`, `stackys_mcmc_s1`, `castle_50_mcmc`, `castle_25_mcmc`, `stackys_50_mcmc`, `stackys_25_mcmc`, `castle_mcmc_s2`, `stackys_mcmc_s2`. Each contains `ckpts/ckpt_29999_rank0.pt` and `stats/train_step29999_rank0.json` (peak GPU memory and splat count).
+The results go to `$FLINDERS_ROOT/results/`: `castle_mcmc_s1`, `stackys_mcmc_s1`, `castle_50_mcmc`, `castle_25_mcmc`, `stackys_50_mcmc`, `stackys_25_mcmc`, `castle_mcmc_s2`, `stackys_mcmc_s2`. Each contains `ckpts/ckpt_29999_rank0.pt` and `stats/train_step29999_rank0.json` (peak GPU memory and splat count). The checkpoints are large and are not in this repository. You can either retrain them, as described below, or request them from the corresponding author.
 
 Before you run `run_castle_mcmc.sh`, run `make_images_4.py` for Castle Rock (Stage C). The script calls it itself, but see *Known gaps*.
 
@@ -155,7 +184,7 @@ Each site folder needs `heldout/native_transforms.csv`, which lists Metashape's 
 
 **F1. 100% mesh renders.** Open the held-out project for one site in Metashape, then Tools > Run Script and choose `pipeline/render_withheld.py`. Set `SITE` at the top of the script ("CastleRock" or "StackysBight") and run it once for each site. The renders and masks go to `heldout/renders/`.
 
-**F2. Subset mesh renders.** Build and save the four subset projects in Metashape (50% and 25% for each site), then run `pipeline/render_withheld_subsets.py` from Tools > Run Script. It writes to `heldout/subsets/<run>/renders/` and logs to `scripts/metashape_render_log.txt`.
+**F2. Subset meshes and renders.** First build the four subset meshes. Make writable local copies of the held-out projects in `FLINDERS_MS_PROJECTS`, then run `pipeline/metashape_build_subsets.py` from the command line: `metashape.exe -r pipeline\metashape_build_subsets.py`. It rebuilds the depth maps, model and texture for each subset and exports the OBJ. Then run `pipeline/render_withheld_subsets.py` from Tools > Run Script. It writes to `heldout/subsets/<run>/renders/` and logs to `scripts/metashape_render_log.txt`.
 
 **F3. Copy the renders into the scoring folders.** Copy the 100% renders to the scoring inputs the scripts read: `score_in/` for Stacky's Bight and `castle_score/` for Castle Rock. Each withheld view needs its real photo (`<photo>_real.jpg`), its mesh render (`<photo>_mesh.png`) and its mask (`<photo>_mask.png`).
 
@@ -174,6 +203,24 @@ python3 pipeline/check_coverage_lpips.py    # post hoc: LPIPS change against cov
 ```
 
 The pre-set scoring rule is in `score_withheld.py`: both methods are compared at the training resolution, PSNR and SSIM are computed on the pixels covered by the mesh, and LPIPS (AlexNet) is computed on the full frame with uncovered pixels set to black. The `_lpips_` scripts are checks added after the pre-set scores were seen, and the paper reports them as post hoc.
+
+### Reproducing the archived scores.csv
+
+The archived `scores.csv` for each run is in `results/<run>/scores.csv` in this repository and in the Zenodo data record. To reproduce one, follow these steps for the run you want. Castle Rock's 100% run is shown; Stacky's Bight uses the same steps with its own scripts.
+
+1. **Train the splat** (Stage D): `bash pipeline/run_castle_mcmc.sh`. This writes `results/castle_mcmc_s1/ckpts/ckpt_29999_rank0.pt`. The trained checkpoints are not in this repository. Either run this step, or request the checkpoint from the corresponding author and place it at the path above. The training statistics record about 2,800 s of training for the Stacky's Bight run.
+2. **Render the splat** at the withheld views (Stage E): `python3 pipeline/render_splat_castle.py`.
+3. **Render the mesh** at the same views (Stage F): this is done in Metashape, as described there. The renders and masks must be in `castle_score/`.
+4. **Score:** `python3 pipeline/score_castle.py`. This writes the new file to `$FLINDERS_ROOT/results/castle_mcmc_s1/scores.csv`.
+5. **Check against the archived file:**
+
+```bash
+python3 pipeline/check_scores.py results/castle_mcmc_s1/scores.csv "$FLINDERS_ROOT/results/castle_mcmc_s1/scores.csv"
+```
+
+The check compares every photo and every column. Each value must agree with the archive to within the rounding of the archived file: 0.01 dB for PSNR, and 0.001 for SSIM, LPIPS and coverage. It prints the largest difference for each column and ends with PASS or FAIL.
+
+For Stacky's Bight, use `pipeline/render_withheld.py` with `SITE` set to `StackysBight` for the mesh side, `pipeline/render_splat_withheld.py` for the splat, `pipeline/score_withheld.py` for scoring, and the same check on `results/stackys_mcmc_s1/scores.csv`.
 
 ## 10. Stage H: image quality
 

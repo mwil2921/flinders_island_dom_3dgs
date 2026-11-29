@@ -1,0 +1,22 @@
+# Python packages used by the analysis, pinned to the versions in the gsplat
+# environment that produced the reported results (Python 3.10, WSL2 Ubuntu).
+# Install PyTorch first from the CUDA 12.4 index (see README, Stage B), then:
+#   pip install -r requirements.txt
+#
+# Not pinned here: the pycolmap fork and the fused-ssim, fused-bilagrid and
+# nerfview commits, which are installed from git at the commits in README,
+# Stage B, step 3. Metashape is a separate Windows application (README, Stage A).
+
+torch==2.4.1
+torchvision==0.19.1
+numpy==1.26.4
+pillow==12.3.0
+scipy==1.15.3
+scikit-image==0.25.2
+matplotlib==3.10.9
+lpips==0.1.4
+gsplat==1.5.3
+nerfview==0.1.2
+tyro==1.0.17
+imageio==2.38.0
+opencv-python==4.11.0.86
