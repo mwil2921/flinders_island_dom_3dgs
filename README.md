@@ -1,49 +1,220 @@
-# Flinders Island: DOM comparison, photogrammetry and 3D Gaussian splatting
+# Flinders Island DOM comparison: photogrammetry and 3D Gaussian splatting
 
-Code and outputs for the comparison of Agisoft Metashape photogrammetric meshes with 3D Gaussian splats (gsplat) for two geosites on Flinders Island, Tasmania: Castle Rock (granite tor) and Stacky's Bight (arch).
+Code for comparing a photogrammetric mesh (Agisoft Metashape) with a 3D Gaussian splat (gsplat) for digital outcrop models at two geosites on Flinders Island, Tasmania: Castle Rock (granite tor) and Stacky's Bight (arch).
 
-**Status:** draft. The scripts are copied from the working project and still contain hard-coded paths (see *Known limitations*). The imagery and large model files are not included.
+The paper's data availability statement says where the data are:
+- Code: this repository, archived on Zenodo (DOI to be added).
+- Per-image quality metrics (Table S1) and per-run results: Zenodo, https://doi.org/10.5281/zenodo.24640632.
+- Drone images, Metashape projects, meshes and splat checkpoints: available from the corresponding author on reasonable request.
 
-## What is included
+This repository does not include any drone images or large model files. To rerun the analysis you need the image set and the Metashape outputs described in Stage A. The steps below run in order. Each step names its script and the folder it reads and writes.
+
+## 1. Requirements
+
+| Item | Version used |
+|---|---|
+| Hardware | NVIDIA RTX A2000 8 GB Laptop GPU. All training, rendering and scoring ran on this laptop. |
+| Windows | 11 |
+| Agisoft Metashape | Professional 2.2.0 (Windows) |
+| WSL2 | Ubuntu, with Python 3.10 |
+| PyTorch | 2.4.1, CUDA 12.4 |
+| gsplat | v1.5.3, with the patches in `patches/` |
+| Python packages | numpy, pillow, scipy, torch, lpips, scikit-image, matplotlib, pandas (see `requirements.txt`) |
+
+## 2. Configuration
+
+Copy `config/paths.env.example` to `config/paths.env` and set:
+
+- `FLINDERS_ROOT`: the project data folder. Every pipeline script reads and writes here.
+- `GSPLAT_ROOT`: the gsplat source checkout (with its `.venv`).
+- `FLINDERS_WIN_DATA`: the Windows folder holding the site folders (used only by the Metashape export script).
+
+Load the file in each WSL shell before you run anything:
+
+```bash
+set -a; . config/paths.env; set +a
+```
+
+Run every Python command from the repository root, for example `python3 pipeline/make_subset_order.py`.
+
+Copy the photo lists and subset orders from `config/` into `$FLINDERS_ROOT`:
+
+```bash
+cp config/baseline_84_images.txt config/baseline_158_images.txt config/native_transforms.csv "$FLINDERS_ROOT"/
+```
+
+## 3. Stage A: Metashape (Windows, manual)
+
+Use Agisoft Metashape Professional 2.2.0 on Windows. Do these steps for each site with the same settings, so the two sites are processed the same way.
+
+**A1. Create the project and add the photos.**
+1. Open Metashape and choose **File → New**. Save the project to a folder of your choice, for example `Castle_Rock.psx`.
+2. Choose **File → Add Folder** (or drag the folder in) and select the folder of drone images for one site.
+3. Under **Workspace**, check the photos are listed. Keep only the flight you intend to use (see the paper's methods for the image set).
+
+**A2. Set the coordinate system.** Choose **Workflow → Reference settings** (or the reference panel). Leave the camera positions as recorded from the drone. Do not apply a reference preselection (see below).
+
+**A3. Align the photos.** Choose **Workflow → Align Photos** and set:
+- Accuracy: High
+- Generic preselection: on
+- Reference preselection: off
+- Key point limit: 40,000
+- Tie point limit: 4,000
+- Exclude stationary tie points: on
+- Guided image matching: off
+- Adaptive camera model fitting: off
+
+Click OK and wait. Then check that every photo is aligned. Use **Tools → Optimize Cameras** only if the paper's methods say so.
+
+**A4. Build the depth maps.** Choose **Workflow → Build Depth Maps**, quality High, filtering Mild, maximum neighbours 16.
+
+**A5. Build the model.** Choose **Workflow → Build Model** with:
+- Source data: Depth maps
+- Face count: High
+- Interpolation: Enabled (not Extrapolated)
+- Surface type: Arbitrary
+
+Then **Workflow → Build Texture** with mapping mode Generic, blending mode Mosaic, size 8,192 x 8,192, with hole filling and ghosting filter on.
+
+**A6. Export the camera poses (for gsplat).** Choose **File → Export → Export Cameras**, select the COLMAP format, and tick **Transform to pinhole camera model**. This writes undistorted images at the sensor size and a `SIMPLE_PINHOLE` model. Put the output into `$FLINDERS_ROOT/castle_100/` or `$FLINDERS_ROOT/stackys_100/`, with `images/` and `sparse/0/`. The folder names must match what the scripts expect.
+
+**A7. Export the mesh (for comparison).** Choose **File → Export → Export Model**, format Wavefront OBJ, local coordinates, vertex colours on, vertex normals off, JPEG texture at 8,192 x 8,192.
+
+**A8. Withheld views.** Withhold every tenth image in filename order (8 at Castle Rock, 15 at Stacky's Bight). Make a copy of the project, disable the withheld cameras, and rebuild the depth maps and model with the same settings. Camera positions do not change.
+
+Afterwards, render the mesh at each withheld view and write the renders and coverage masks to the folders in Stage F. The render script is not in the repository yet (see *Known gaps*).
+
+## 4. Stage B: gsplat environment (WSL)
+
+1. Create a Python 3.10 virtual environment at `$GSPLAT_ROOT/.venv`. Install PyTorch 2.4.1 with CUDA 12.4, then gsplat v1.5.3 and its dependencies.
+2. Install the pinned pycolmap fork, and the fused-ssim, fused-bilagrid and nerfview packages at the commits recorded in `requirements.txt`.
+3. Apply the two gsplat patches, from the repository root:
+
+```bash
+export GSPLAT_ROOT=/path/to/gsplat
+python3 patches/patch_gsplat_parser.py   # trains on all images (test_every = 0)
+python3 patches/patch_seed.py            # reads the training seed from GSPLAT_SEED
+```
+
+Each patch keeps a `.orig` copy of the file it changes. Run each one once.
+
+## 5. Stage C: subsets and image folders
+
+Run these in order. They create the subset folders used in Stage D.
+
+```bash
+python3 pipeline/make_subset_order.py     # shuffled order, seed 1 (writes *_subset_order.txt)
+python3 pipeline/make_images_4.py "$FLINDERS_ROOT/castle_100"
+python3 pipeline/make_images_4.py "$FLINDERS_ROOT/stackys_100"
+python3 pipeline/prepare_subsets.py       # creates subsets/castle_50, castle_25, stackys_50, stackys_25
+python3 pipeline/fix_subset_points.py     # keeps only the subset photos in each points3D.txt
+```
+
+`make_images_4.py` writes a quarter-size copy of each image into `images_4/`, which gsplat reads at `data_factor 4`.
+
+Also run the camera-frame scripts for the Stacky's Bight arch poses. They are used only in the diagnostics, not the results:
+
+```bash
+python3 pipeline/fit_frame.py
+python3 pipeline/write_positions.py
+```
+
+## 6. Stage D: train the splats
+
+Each training run takes about 30,000 steps with MCMC, 1,000,000 Gaussians and data factor 4. Each script logs training output and GPU memory to its result folder.
+
+```bash
+bash pipeline/run_stackys_mcmc_s1.sh   # Stacky's Bight, 100%
+bash pipeline/run_castle_mcmc.sh       # Castle Rock, 100%
+bash pipeline/run_subsets.sh           # 50% and 25% at both sites
+bash pipeline/run_seed2.sh             # second seed (GSPLAT_SEED=2), 100% sets only
+```
+
+The results go to `$FLINDERS_ROOT/results/`: `castle_mcmc_s1`, `stackys_mcmc_s1`, `castle_50_mcmc`, `castle_25_mcmc`, `stackys_50_mcmc`, `stackys_25_mcmc`, `castle_mcmc_s2`, `stackys_mcmc_s2`. Each contains `ckpts/ckpt_29999_rank0.pt` and `stats/train_step29999_rank0.json` (peak GPU memory and splat count).
+
+Before you run `run_castle_mcmc.sh`, run `make_images_4.py` for Castle Rock (Stage C). The script calls it itself, but see *Known gaps*.
+
+## 7. Stage E: splat renders at the withheld views
+
+```bash
+python3 pipeline/render_splat_withheld.py   # Stacky's Bight, 100%: 15 views
+python3 pipeline/render_splat_castle.py     # Castle Rock, 100%: 8 views
+python3 pipeline/render_splat_subsets.py    # 50% and 25% runs and the seed-2 runs
+```
+
+Each writes one PNG per withheld view into `results/<run>/withheld_renders/`, at 1405 x 1020 (Stacky's Bight) or 1404 x 1020 (Castle Rock).
+
+## 8. Stage F: mesh renders and inputs for scoring (manual, not yet in repository)
+
+The scoring scripts read these inputs. They come from Metashape, in Stage A:
+
+- `score_in/`: for each Stacky's Bight withheld view, the real photo (`<photo>_real.jpg`), the mesh render (`<photo>_mesh.png`) and the coverage mask (`<photo>_mask.png`), at 1405 x 1020.
+- `castle_score/`: the same for Castle Rock.
+- `subset_renders/<run>/`: the mesh renders and masks for each subset mesh.
+
+## 9. Stage G: scoring
+
+```bash
+python3 pipeline/score_withheld.py          # Stacky's Bight, 100%: writes scores.csv
+python3 pipeline/score_castle.py            # Castle Rock, 100%
+python3 pipeline/score_subsets.py           # 50% and 25% runs
+python3 pipeline/score_seed2.py             # second seed
+python3 pipeline/score_lpips_common.py      # post hoc: LPIPS over the mesh-covered area
+python3 pipeline/score_lpips_fixed.py       # post hoc: LPIPS over a fixed mask per view
+python3 pipeline/check_coverage_lpips.py    # post hoc: LPIPS change against coverage change
+```
+
+The pre-set scoring rule is in `score_withheld.py`: both methods are compared at the training resolution, PSNR and SSIM are computed on the pixels covered by the mesh, and LPIPS (AlexNet) is computed on the full frame with uncovered pixels set to black. The `_lpips_` scripts are checks added after the pre-set scores were seen, and the paper reports them as post hoc.
+
+## 10. Stage H: image quality
+
+1. In Metashape, run **Estimate Image Quality** on the Castle Rock chunk, then run `figures_scripts/export_image_quality.py` from Metashape (Tools > Run Script). It writes one row per camera.
+2. Copy the aligned photos to `$FLINDERS_ROOT/quality_src/castle/` and `quality_src/stackys/`, then run:
+
+```bash
+python3 pipeline/image_quality_checks.py
+```
+
+It writes `image_quality/castle_image_quality.csv` and `stackys_image_quality.csv`. This is the source for Table S1.
+
+## 11. Stage I: figures
+
+```bash
+FLINDERS_ROOT=/path/to/data python3 figures_scripts/make_results_figure.py
+python3 figures_scripts/workflow_fig.py <out_prefix> <panel_image_folder>
+python3 figures_scripts/camfig_data.py
+python3 figures_scripts/camfig_plot.py
+```
+
+`make_results_figure.py` writes the held-out results figure to `figures/`. Its values are typed into the script, so check them against the `scores.csv` files before you rely on them. `workflow_fig.py` needs a folder with the example panel images (reference, mesh and splat renders for one withheld view).
+
+## 12. Diagnostics (optional)
+
+`diagnostics/` contains the shift and alignment tests used to check the principal-point correction. They are not needed for the reported results.
+
+```bash
+bash pipeline/run_align.sh
+python3 diagnostics/castle_shift_check.py
+```
+
+## Repository layout
 
 | Folder | Contents |
 |---|---|
-| `pipeline/` | Training-subset construction, camera-frame fitting, gsplat image preparation, splat rendering, scoring against withheld photos, LPIPS checks, coverage check, image-quality checks |
-| `patches/` | Patches to gsplat (Python 3.10 parser fix, training on all photos, `GSPLAT_SEED` seed control) and the figure patch |
-| `diagnostics/` | Shift and alignment tests used to check the principal-point correction |
-| `config/` | Baseline photo lists (84 and 158 images), subset orders (shuffle seed 1), native transforms |
-| `results/` | Per-run scores (PSNR, SSIM, LPIPS), common-area and fixed-mask LPIPS, training statistics |
-| `figures_scripts/` | Scripts that build the workflow, results and camera-position figures |
+| `pipeline/` | Subsets, image folders, rendering, scoring, quality checks, training run scripts |
+| `patches/` | gsplat patches (`patch_gsplat_parser.py`, `patch_seed.py`) |
+| `diagnostics/` | Shift and alignment tests |
+| `figures_scripts/` | Figure and camera-position scripts; the Metashape quality export |
+| `config/` | Photo lists, subset orders, camera frame transform, paths example |
+| `results/` | Per-run scores, LPIPS checks and final training statistics |
 
-## What is not included
+## Known gaps
 
-- Raw drone images (DJI Mavic, RTK). Archive: *to be added* (DOI).
-- Metashape projects, depth maps, meshes and textures.
-- Trained gsplat checkpoints and `.ply` files.
-- Rendered images, masks and difference maps.
+- The Metashape mesh-render script and the step that builds `score_in/`, `castle_score/` and `subset_renders/` are not yet in the repository (Stages A and F).
+- The Metashape alignment and model settings in Stage A are recorded here, but the project files are not included.
+- `run_castle_mcmc.sh` calls `make_images_4.py` by its bare name from `$FLINDERS_ROOT`, where it does not exist. Run it from `pipeline/` or copy it there.
+- `pipeline/fit_frame.py` and `pipeline/write_positions.py` use the Stacky's Bight arch poses, which were not used in the final results.
 
-The data-availability statement should point to the archive for these.
+## Licence
 
-## Environment
-
-- Windows 11 for Metashape Professional 2.2.0 (the alignment, depth maps and mesh were built there) and for the figures.
-- WSL2 Ubuntu, Python 3.10, PyTorch 2.4.1 (CUDA 12.4), gsplat v1.5.3, with the patches in `patches/`.
-- Hardware: NVIDIA RTX A2000 8 GB Laptop GPU. All steps, including training, rendering and scoring, were run on this laptop.
-- Python packages: to be listed from the scripts' imports before release (not yet checked).
-
-## Run order
-
-1. Build the subset orders (`pipeline/make_subset_order.py`, seed 1) and the subset data folders (`pipeline/prepare_subsets.py`).
-2. Prepare the 4× image folders for gsplat (`pipeline/make_images_4.py`).
-3. Train the splats with the scripts in `pipeline/run_*.sh` (30,000 steps, MCMC, 1,000,000 splat cap, data factor 4).
-4. Render the splats at the withheld poses (`pipeline/render_splat_*.py`).
-5. Score the mesh and splat renders (`pipeline/score_*.py`); run `pipeline/score_lpips_common.py` and `pipeline/score_lpips_fixed.py` for the post hoc checks.
-6. Run `pipeline/check_coverage_lpips.py` for the coverage check.
-7. Build the figures from the CSVs in `results/` (`figures_scripts/`).
-
-## Known limitations
-
-- Paths are set in config/paths.env.example (FLINDERS_ROOT, GSPLAT_ROOT, FLINDERS_WIN_DATA). Copy it to config/paths.env and fill in your own folders. No path is hard-coded.
-- The sparse alignment used the withheld photos, so the sparse points carry a small leak. The dense model does not depend on them in the same way (see the methods).
-- Gaussian splat results rest on one training seed per setting, with a second seed at 100% only.
-- The LPIPS full-frame values depend on mesh coverage; see the fixed-mask results.
+Code: see `LICENSE` in this repository (to be added).
