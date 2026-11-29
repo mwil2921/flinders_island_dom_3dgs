@@ -8,7 +8,7 @@
 #
 : "${FLINDERS_ROOT:?set FLINDERS_ROOT (see config/paths.env.example)}"
 : "${GSPLAT_ROOT:?set GSPLAT_ROOT (see config/paths.env.example)}"
-# 50% and 25% training subsets for both sites (D7), 30,000 steps, MCMC, default training seed 42.
+# 50% and 25% training subsets for both sites, 30,000 steps, MCMC, default training seed 42.
 # Same settings as the main runs. Logs to each result folder.
 set -u
 cd $GSPLAT_ROOT/src/examples

@@ -1,4 +1,4 @@
-# CastleRock: 76 training photos, shuffled order (seed 1, D7)
+# CastleRock: 76 training photos, shuffled order (seed 1)
 # 50% subset = first 38 lines; 25% subset = first 19 lines
 1	DJI_20251212125155_0051_D.jpg
 2	DJI_20251212125256_0073_D.jpg

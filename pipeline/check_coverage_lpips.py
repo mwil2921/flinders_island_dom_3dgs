@@ -1,4 +1,4 @@
-"""Check whether LPIPS changes follow the loss of mesh coverage (D20).
+"""Check whether LPIPS changes follow the loss of mesh coverage.
 
 Post hoc check for each site. For each withheld view, takes the drop in mesh
 coverage from the 100% run to the 25% run (scores.csv) and the change in

@@ -2,7 +2,7 @@
 
 Scores the mesh and splat renders of each subset run (50% and 25% of the
 training photos, 100% excluded) against the withheld real photos, with the
-same rules as the 100% scoring (D15): both methods at the training
+same rules as the 100% scoring: both methods at the training
 resolution, area averaging, PSNR and SSIM on common-area pixels, and
 full-frame LPIPS (AlexNet) with uncovered pixels set to black. The mesh
 renders are the subset meshes, rebuilt from each subset's own training

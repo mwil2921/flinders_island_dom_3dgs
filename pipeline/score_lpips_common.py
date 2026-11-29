@@ -1,6 +1,6 @@
 """Post hoc check: LPIPS over the mesh-covered (common) area.
 
-Not the pre-set D15 metric. Computes LPIPS (AlexNet) over the pixels covered
+Not the pre-set metric. Computes LPIPS (AlexNet) over the pixels covered
 by the mesh (the common area), so that uncovered pixels do not enter the
 average. The pre-set full-frame LPIPS (uncovered pixels set to black in the
 real, mesh and splat images) is recomputed here as well, so the
@@ -125,7 +125,7 @@ def lpips_map(a, b):
 def lpips_full_black_fill(a, b, mask):
     """Return the full-frame LPIPS with uncovered pixels set to black.
 
-    This is the pre-set D15 rule: uncovered pixels are black in both images.
+    This is the pre-set rule: uncovered pixels are black in both images.
     """
     d = lpips_map(a * mask[..., None], b * mask[..., None])
     return float(d.mean())

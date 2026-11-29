@@ -2,7 +2,7 @@
 
 Replaces the stock set_random_seed(42 + local_rank) call with one that reads
 the environment variable GSPLAT_SEED (default 42), so the seed can be set
-per run (D11, O15). The file is copied to simple_trainer.py.orig first. The
+per run. The file is copied to simple_trainer.py.orig first. The
 script stops with an assertion if the stock line is not found exactly once,
 for example if the file is already patched.
 

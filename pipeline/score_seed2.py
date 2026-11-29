@@ -1,8 +1,7 @@
 """Score the second-seed MCMC splats at the 100% training set.
 
 Scores the seed-2 splat renders (GSPLAT_SEED=2, 100% runs) of both sites
-against the withheld real photos, with the same rules as the 100% scoring
-(D15): both methods at the training resolution, area averaging, PSNR and
+against the withheld real photos, with the same rules as the 100% scoring: both methods at the training resolution, area averaging, PSNR and
 SSIM on common-area pixels, full-frame LPIPS (AlexNet) with uncovered
 pixels set to black. The mesh renders are the 100% held-out mesh renders,
 which both seeds share. This is a stability check for the splat, separate

@@ -44,6 +44,6 @@ The data-availability statement should point to the archive for these.
 ## Known limitations
 
 - Paths are set in config/paths.env.example (FLINDERS_ROOT, GSPLAT_ROOT, FLINDERS_WIN_DATA). Copy it to config/paths.env and fill in your own folders. No path is hard-coded.
-- The sparse alignment used the withheld photos, so the sparse points carry a small leak. The dense model does not depend on them in the same way (see the methods, D15).
+- The sparse alignment used the withheld photos, so the sparse points carry a small leak. The dense model does not depend on them in the same way (see the methods).
 - Gaussian splat results rest on one training seed per setting, with a second seed at 100% only.
-- The LPIPS full-frame values depend on mesh coverage; see the fixed-mask results (D20).
+- The LPIPS full-frame values depend on mesh coverage; see the fixed-mask results.

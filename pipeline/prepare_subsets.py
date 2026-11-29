@@ -1,4 +1,4 @@
-"""Build the 50% and 25% training subsets for each site (D7).
+"""Build the 50% and 25% training subsets for each site.
 
 For each site (castle, stackys) and subset size (50%, 25%), creates
 $FLINDERS_ROOT/subsets/<site>_<pct>. Its sparse/0/images.txt keeps only the

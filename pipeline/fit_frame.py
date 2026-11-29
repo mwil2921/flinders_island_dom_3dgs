@@ -6,7 +6,7 @@ frame, using the centres of the 158 training cameras (Umeyama fit). It prints
 the scale, the centre residuals and the orientation residuals. It then
 converts the 8 arch camera poses (T1 to T4, at 2 m and 5 m targets) from the
 local frame to the internal frame. The under-arch renders that used these
-poses were dropped (O10), so these files are not used for the reported
+poses were dropped, so these files are not used for the reported
 results.
 
 Reads:

@@ -1,4 +1,4 @@
-"""Save the seed-1 shuffled training-photo order for each site (D7).
+"""Save the seed-1 shuffled training-photo order for each site.
 
 For each site, the photo names are the last field of the lines of
 $FLINDERS_ROOT/<site>_100/sparse/0/images.txt that end in .jpg or .jpeg.
@@ -28,7 +28,7 @@ import numpy as np
 
 ROOT = _os.environ["FLINDERS_ROOT"]
 GSPLAT_ROOT = _os.environ.get("GSPLAT_ROOT", "")
-# D7: sort the training photos by filename, shuffle once with seed 1, save the shuffled order.
+# sort the training photos by filename, shuffle once with seed 1, save the shuffled order.
 # The 50% subset is the first ceil(n/2) of the order; the 25% subset is the first ceil(n/4).
 
 SITES = {
@@ -50,7 +50,7 @@ for site, path in SITES.items():
     n50 = math.ceil(len(order) / 2)
     n25 = math.ceil(len(order) / 4)
     with open(OUTS[site], "w", encoding="utf-8") as fh:
-        fh.write("# %s: %d training photos, shuffled order (seed 1, D7)\n"
+        fh.write("# %s: %d training photos, shuffled order (seed 1)\n"
                  % (site, len(order)))
         fh.write("# 50%% subset = first %d lines; 25%% subset = first %d lines\n"
                  % (n50, n25))

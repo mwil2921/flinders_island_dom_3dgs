@@ -5,7 +5,7 @@ Image Quality has been run on the chunk. It reads the Image/Quality
 metadata of each camera in the active chunk and writes one CSV row per
 camera (label, file name, aligned flag, quality score, and a flag for
 scores below the 0.5 cutoff), then prints a summary. Photos are flagged,
-not removed (decision D8). The output folder must already exist.
+not removed. The output folder must already exist.
 FLINDERS_WIN_DATA (the Windows folder that holds the site folders) must be
 set in the environment that runs Metashape. OUT_PATH is built for the
 Castle Rock site; edit it before running for another site, as the script
@@ -28,7 +28,7 @@ import Metashape
 
 OUT_PATH = os.path.join(os.environ["FLINDERS_WIN_DATA"], "Castle Rock",
                         "gsplat_input", "image_quality.csv")
-CUTOFF = 0.5  # community convention; flag only, do not remove photos (D8)
+CUTOFF = 0.5  # community convention; flag only, do not remove photos
 
 chunk = Metashape.app.document.chunk
 

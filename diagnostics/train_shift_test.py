@@ -3,7 +3,7 @@
 Diagnostic control for the shift search in mesh_alignment_test.py. The
 same (dx, dy) search is applied to training photo 0001, rendered from its
 native Metashape pose with the pinhole calibration, at 1405 x 1020 (the
-resolution used for the Stacky's Bight scoring, decision log D15). If this
+resolution used for the Stacky's Bight scoring). If this
 photo shows the same offset as the withheld views, the problem is in the
 render setup rather than in the held-out views.
 

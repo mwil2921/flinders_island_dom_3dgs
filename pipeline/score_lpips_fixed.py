@@ -1,6 +1,6 @@
 """Post hoc check: LPIPS over a fixed pixel set for every run.
 
-Not the pre-set D15 metric. For every run, LPIPS (AlexNet, spatial) is
+Not the pre-set metric. For every run, LPIPS (AlexNet, spatial) is
 averaged over a FIXED pixel set per photo: the 100% mesh coverage mask for
 that photo. Only the training set changes between runs, so the pixels are
 the same for every run. This removes the effect of the changing common area

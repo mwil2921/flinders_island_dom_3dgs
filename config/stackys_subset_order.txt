@@ -1,4 +1,4 @@
-# StackysBight: 143 training photos, shuffled order (seed 1, D7)
+# StackysBight: 143 training photos, shuffled order (seed 1)
 # 50% subset = first 72 lines; 25% subset = first 36 lines
 1	DJI_20251213135916_0128_D.jpg
 2	DJI_20251213135945_0145_D.jpg

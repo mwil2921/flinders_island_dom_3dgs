@@ -1,6 +1,6 @@
 """Shift search on the corrected Castle Rock mesh renders.
 
-Diagnostic for the mesh principal-point correction (decision D15). Each
+Diagnostic for the mesh principal-point correction. Each
 mesh render is compared with its real photo at the training resolution
 (1404 x 1020). For each photo the script reports PSNR at zero shift and at
 the best (dx, dy) shift on a +/-12 px grid with a 2 px step. The coverage

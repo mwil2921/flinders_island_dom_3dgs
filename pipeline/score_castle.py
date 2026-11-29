@@ -1,7 +1,7 @@
 """Score the Castle Rock 100% splat and mesh against the withheld photos.
 
 Compares the photogrammetric mesh render and the splat render of each of
-the 8 withheld Castle Rock photos with the real photo, following D15. Both
+the 8 withheld Castle Rock photos with the real photo, following the pre-set rule. Both
 methods are rendered at the training resolution (1404 x 1020), and the real
 photos and renders are downscaled with area averaging. PSNR and SSIM are
 computed on the common-area pixels (covered by the mesh). LPIPS (AlexNet)
@@ -97,7 +97,7 @@ for n in NAMES:
     mesh = load_rgb(os.path.join(IN, n + "_mesh.png"))
     cov = load_mask(os.path.join(IN, n + "_mask.png"))
     splat = load_rgb(os.path.join(SPLAT, n + "_splat.png"))
-    # Uncovered pixels set to black in all three images (LPIPS rule, D15)
+    # Uncovered pixels set to black in all three images (LPIPS rule)
     real_f = real * cov[..., None]
     mesh_f = mesh * cov[..., None]
     splat_f = splat * cov[..., None]

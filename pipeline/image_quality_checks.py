@@ -1,6 +1,6 @@
-"""Secondary image-quality checks on the aligned photos (D8).
+"""Secondary image-quality checks on the aligned photos.
 
-Runs two checks on the aligned photos of each site, as pre-registered in D8.
+Runs two checks on the aligned photos of each site, as pre-registered.
 Sharpness is the variance of the 4-neighbour Laplacian of the greyscale
 central 50% of each photo, which avoids the sky and sea edges. Exposure is
 the share of pixels clipped to pure black and pure white over the full
@@ -30,7 +30,7 @@ from PIL import Image
 
 ROOT = os.environ["FLINDERS_ROOT"]
 GSPLAT_ROOT = os.environ.get("GSPLAT_ROOT", "")
-# Secondary image-quality checks pre-registered in D8 (23 November 2026), run on the aligned photos only:
+# Secondary image-quality checks pre-registered (23 November 2026), run on the aligned photos only:
 #  (a) sharpness: variance of the Laplacian on the greyscale central 50% of each photo (the middle half
 #      of width and height, which avoids sky and sea edges). Higher = sharper.
 #  (b) exposure: share of pixels clipped to pure black (luma 0) and pure white (luma 255), over the full

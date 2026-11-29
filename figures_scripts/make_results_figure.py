@@ -2,7 +2,7 @@
 
 Writes the held-out results as a CSV and draws the three-panel figure
 (PSNR, SSIM, LPIPS) for both sites, for 3DGS and the photogrammetric mesh.
-The values are the scores recorded in decision log D15 (scored 24 November
+The values are the scores recorded (scored 24 November
 2026). They are typed into ROWS and SEED2 in this script; the per-photo
 score files are not read. The seed band is shown at 100% only. Reads
 nothing from disk. Writes results_photo_count.csv and
