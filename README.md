@@ -3,7 +3,7 @@
 Code for comparing a photogrammetric mesh (Agisoft Metashape) with a 3D Gaussian splat (gsplat) for digital outcrop models at two geosites on Flinders Island, Tasmania: Castle Rock (granite tor) and Stacky's Bight (arch).
 
 The paper's data availability statement says where the data are:
-- Code: this repository, archived on Zenodo (DOI to be added).
+- Code: this repository, archived on Zenodo at https://doi.org/10.5281/zenodo.24641819.
 - Per-image quality metrics (Table S1) and per-run results: Zenodo, https://doi.org/10.5281/zenodo.24640632.
 - Drone images, Metashape projects, meshes and splat checkpoints: available from the corresponding author on reasonable request.
 
