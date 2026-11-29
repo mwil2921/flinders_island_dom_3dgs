@@ -144,13 +144,22 @@ python3 pipeline/render_splat_subsets.py    # 50% and 25% runs and the seed-2 ru
 
 Each writes one PNG per withheld view into `results/<run>/withheld_renders/`, at 1405 x 1020 (Stacky's Bight) or 1404 x 1020 (Castle Rock).
 
-## 8. Stage F: mesh renders and inputs for scoring (manual, not yet in repository)
+## 8. Stage F: mesh renders for scoring (Metashape, Windows)
 
-The scoring scripts read these inputs. They come from Metashape, in Stage A:
+The mesh renders are made in Metashape, from the held-out project and the subset projects. Set two Windows environment variables first:
 
-- `score_in/`: for each Stacky's Bight withheld view, the real photo (`<photo>_real.jpg`), the mesh render (`<photo>_mesh.png`) and the coverage mask (`<photo>_mask.png`), at 1405 x 1020.
-- `castle_score/`: the same for Castle Rock.
-- `subset_renders/<run>/`: the mesh renders and masks for each subset mesh.
+- `FLINDERS_WIN_DATA`: the Windows folder that holds the site folders "Castle Rock" and "StackysBight".
+- `FLINDERS_MS_PROJECTS`: the local folder that holds the held-out and subset Metashape projects.
+
+Each site folder needs `heldout/native_transforms.csv`, which lists Metashape's camera transforms from the original project. Make it with `dump_native_transforms.py`, which is not yet in the repository (see *Known gaps*).
+
+**F1. 100% mesh renders.** Open the held-out project for one site in Metashape, then Tools > Run Script and choose `pipeline/render_withheld.py`. Set `SITE` at the top of the script ("CastleRock" or "StackysBight") and run it once for each site. The renders and masks go to `heldout/renders/`.
+
+**F2. Subset mesh renders.** Build and save the four subset projects in Metashape (50% and 25% for each site), then run `pipeline/render_withheld_subsets.py` from Tools > Run Script. It writes to `heldout/subsets/<run>/renders/` and logs to `scripts/metashape_render_log.txt`.
+
+**F3. Copy the renders into the scoring folders.** Copy the 100% renders to the scoring inputs the scripts read: `score_in/` for Stacky's Bight and `castle_score/` for Castle Rock. Each withheld view needs its real photo (`<photo>_real.jpg`), its mesh render (`<photo>_mesh.png`) and its mask (`<photo>_mask.png`).
+
+Check that the renders are at the resolution the scoring scripts expect. The renders are written at full sensor resolution, and the scoring step should downscale them to the training resolution. Confirm this in the scoring script before you run it.
 
 ## 9. Stage G: scoring
 
@@ -210,10 +219,10 @@ python3 diagnostics/castle_shift_check.py
 
 ## Known gaps
 
-- The Metashape mesh-render script and the step that builds `score_in/`, `castle_score/` and `subset_renders/` are not yet in the repository (Stages A and F).
-- The Metashape alignment and model settings in Stage A are recorded here, but the project files are not included.
-- `run_castle_mcmc.sh` calls `make_images_4.py` by its bare name from `$FLINDERS_ROOT`, where it does not exist. Run it from `pipeline/` or copy it there.
-- `pipeline/fit_frame.py` and `pipeline/write_positions.py` use the Stacky's Bight arch poses, which were not used in the final results.
+- \dump_native_transforms.py\ (writes \heldout/native_transforms.csv\) is not yet in the repository. It is needed before Stage F.
+- The Metashape alignment, depth map and model steps in Stage A are recorded here, but the Metashape project files are not included.
+- \pipeline/fit_frame.py\ and \pipeline/write_positions.py\ use the Stacky's Bight arch poses, which were not used in the final results.
+- The scoring step's downscaling of the full-resolution renders needs to be confirmed in the scoring script (Stage F).
 
 ## Licence
 

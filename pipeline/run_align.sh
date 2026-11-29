@@ -8,6 +8,7 @@
 #
 : "${FLINDERS_ROOT:?set FLINDERS_ROOT (see config/paths.env.example)}"
 : "${GSPLAT_ROOT:?set GSPLAT_ROOT (see config/paths.env.example)}"
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$FLINDERS_ROOT"
-$GSPLAT_ROOT/.venv/bin/python -u mesh_alignment_test.py > align.log 2>&1
+$GSPLAT_ROOT/.venv/bin/python -u "$REPO/diagnostics/mesh_alignment_test.py" > align.log 2>&1
 echo exit=$? >> align.log

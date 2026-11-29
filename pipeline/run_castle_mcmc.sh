@@ -8,9 +8,10 @@
 #
 : "${FLINDERS_ROOT:?set FLINDERS_ROOT (see config/paths.env.example)}"
 : "${GSPLAT_ROOT:?set GSPLAT_ROOT (see config/paths.env.example)}"
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 set -u
 cd "$FLINDERS_ROOT"
-$GSPLAT_ROOT/.venv/bin/python make_images_4.py $FLINDERS_ROOT/castle_100 > castle_images4.log 2>&1
+$GSPLAT_ROOT/.venv/bin/python "$REPO/pipeline/make_images_4.py" "$FLINDERS_ROOT/castle_100" > castle_images4.log 2>&1
 OUT=$FLINDERS_ROOT/results/castle_mcmc_s1
 mkdir -p "$OUT"
 ( while true; do nvidia-smi --query-gpu=timestamp,memory.used --format=csv,noheader >> "$OUT/gpu_mem.log"; sleep 30; done ) &
